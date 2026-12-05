@@ -2832,6 +2832,45 @@ app.post('/tambah-karyawan', isAdmin, async (req, res) => {
     }
 });
 
+// Proses Edit Karyawan
+app.post('/edit-karyawan/:id', isAdmin, async (req, res) => {
+    const tId = req.session.tenantId;
+    const { id } = req.params;
+    const { nama_lengkap, username, password, gaji_pokok, role } = req.body;
+
+    try {
+        // Cek: username sudah dipakai karyawan LAIN di tenant yang sama?
+        const cek = await db.query(
+            `SELECT id FROM users WHERE tenant_id = $1 AND username = $2 AND id <> $3`,
+            [tId, username, id]
+        );
+        if (cek.rows.length > 0) {
+            return res.send("<script>alert('Username sudah dipakai karyawan lain!'); window.history.back();</script>");
+        }
+
+        // Jika password diisi -> hash & update. Jika kosong -> password lama tetap.
+        if (password && password.trim() !== '') {
+            const hashedPassword = await bcrypt.hash(password, 10);
+            await db.query(
+                `UPDATE users SET nama_lengkap = $1, username = $2, password = $3, gaji_pokok = $4, role = $5
+                 WHERE id = $6 AND tenant_id = $7`,
+                [nama_lengkap, username, hashedPassword, parseFloat(gaji_pokok) || 0, role, id, tId]
+            );
+        } else {
+            await db.query(
+                `UPDATE users SET nama_lengkap = $1, username = $2, gaji_pokok = $3, role = $4
+                 WHERE id = $5 AND tenant_id = $6`,
+                [nama_lengkap, username, parseFloat(gaji_pokok) || 0, role, id, tId]
+            );
+        }
+
+        res.redirect('/karyawan');
+    } catch (err) {
+        console.error("🔥 Gagal edit karyawan:", err.message);
+        res.send("<script>alert('Gagal mengedit karyawan!'); window.history.back();</script>");
+    }
+});
+
 app.get('/piutang-bulanan', isAdmin, async (req, res) => {
     const tId = req.session.tenantId;
     const bulanIni = req.query.bulan || new Date().toISOString().slice(0, 7);

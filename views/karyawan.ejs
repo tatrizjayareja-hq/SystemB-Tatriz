@@ -3,143 +3,139 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Manajemen Karyawan & Gaji - Tatriz</title>
+    <title>Manajemen Karyawan & Gaji - Tatriz SystemB</title>
     <style>
-        body { font-family: 'Segoe UI', sans-serif; background: #f4f7f6; padding: 20px; }
-        .card { background: white; padding: 25px; border-radius: 12px; max-width: 900px; margin: auto; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
-        .form-tambah { 
-            display: grid; 
-            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); 
-            gap: 12px; 
-            margin-bottom: 30px; 
-            background: #f9f9f9; 
-            padding: 20px; 
-            border-radius: 8px;
-        }
-        input, select { padding: 10px; border: 1px solid #ddd; border-radius: 6px; }
-        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-        th { background: #2d3436; color: white; text-align: left; padding: 12px; }
-        td { padding: 12px; border-bottom: 1px solid #eee; }
-        .btn-simpan { background: #59cf77; color: white; border: none; font-weight: bold; cursor: pointer; border-radius: 6px; }
-        .badge { padding: 4px 8px; border-radius: 4px; font-size: 11px; }
+        * { box-sizing: border-box; }
+        body { font-family: 'Segoe UI', sans-serif; background: #0f0f0f; padding: 20px; margin: 0; color: #222; }
+        .card { background: #fff; padding: 25px; border-radius: 14px; max-width: 960px; margin: auto; box-shadow: 0 10px 30px rgba(0,0,0,.35); border-top: 5px solid #c9a227; }
+        .back { text-decoration: none; color: #666; font-weight: 600; }
+        h2 { color: #0e3b1e; margin: 10px 0 4px; }
+        .sub { color: #777; font-size: 13px; margin: 0 0 20px; }
+        .form-tambah { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 24px; background: #f3f6f3; padding: 18px; border-radius: 10px; border: 1px solid #e2e8e2; }
+        .form-tambah label, .modal label { font-size: 12px; font-weight: 700; color: #444; display: block; margin-bottom: 5px; }
+        input, select { padding: 10px; border: 1px solid #ddd; border-radius: 7px; width: 100%; font-size: 14px; }
+        input:focus, select:focus { outline: none; border-color: #195e0b; box-shadow: 0 0 0 3px rgba(25,94,11,.12); }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; min-width: 620px; }
+        th { background: #0e3b1e; color: #fff; text-align: left; padding: 12px; font-size: 13px; }
+        td { padding: 12px; border-bottom: 1px solid #eee; vertical-align: middle; }
+        tr:hover td { background: #fbfaf3; }
+        .btn-simpan { background: #195e0b; color: #fff; border: none; font-weight: bold; cursor: pointer; border-radius: 7px; padding: 11px; }
+        .btn-simpan:hover { background: #0e3b1e; }
+        .btn-edit { background: #c9a227; color: #111; border: none; font-weight: 800; cursor: pointer; border-radius: 7px; padding: 8px 13px; font-size: 13px; }
+        .btn-edit:hover { background: #e3b93a; }
+        .btn-resign { background: none; border: 1px solid #eee; cursor: pointer; font-size: 13px; border-radius: 7px; padding: 8px 10px; }
+        .aksi { display: flex; gap: 8px; align-items: center; }
+        .badge { padding: 4px 9px; border-radius: 20px; font-size: 11px; font-weight: 800; letter-spacing: .3px; }
         .badge-op { background: #e3f2fd; color: #0984e3; }
+        .badge-admin { background: #fff3cd; color: #7a5b00; }
+        .badge-qc { background: #e8f5e9; color: #195e0b; }
+        .hint { font-size: 11px; color: #999; margin-top: 4px; }
+        /* Modal */
+        .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.6); z-index: 1000; justify-content: center; align-items: center; padding: 16px; }
+        .modal-bg.show { display: flex; }
+        .modal { background: #fff; width: 100%; max-width: 520px; border-radius: 14px; padding: 22px; border-top: 5px solid #c9a227; box-shadow: 0 20px 50px rgba(0,0,0,.4); }
+        .modal h3 { margin: 0 0 4px; color: #0e3b1e; }
+        .modal p { margin: 0 0 16px; color: #777; font-size: 13px; }
+        .modal-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .full { grid-column: 1 / -1; }
+        .modal-foot { display: flex; gap: 10px; justify-content: flex-end; margin-top: 18px; }
+        .btn-batal { background: #eee; border: none; padding: 11px 16px; border-radius: 7px; cursor: pointer; font-weight: 700; }
+        @media (max-width: 600px) { .modal-grid { grid-template-columns: 1fr; } }
     </style>
 </head>
 <body>
-    <div id="loaderSistem" style="
-    position: fixed;
-    top: 0; left: 0;
-    width: 100%; height: 100%;
-    background: #195e0b; /* Warna hijau gelap khas Tatriz */
-    z-index: 99999; /* Dipastikan paling atas menutupi semua menu */
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    transition: opacity 0.3s ease, visibility 0.3s ease;
-">
-    <div class="spinner-tatriz"></div>
-    <p style="color: white; margin-top: 18px; font-weight: bold; font-size: 14px; letter-spacing: 1px; font-family: sans-serif; text-align: center;">
-        MEMUAT SISTEM TATRIZ...
-    </p>
-</div>
-
-<style>
-    .spinner-tatriz {
-        width: 50px; height: 50px;
-        border: 5px solid rgba(255,255,255,0.2);
-        border-top: 5px solid #59cf77; /* Warna hijau muda aksen */
-        border-radius: 50%;
-        animation: putarLoaderTatriz 1s linear infinite;
-    }
-    @keyframes putarLoaderTatriz {
-        0% { transform: rotate(0deg); }
-        100% { transform: rotate(360deg); }
-    }
-    /* Kelas untuk menghilangkan loader dengan halus */
-    .loader-hilang {
-        opacity: 0 !important;
-        visibility: hidden !important;
-    }
-</style>
     <div class="card">
-        <a href="/dashboard" style="text-decoration: none; color: #666;">← Dashboard</a>
+        <a href="/dashboard" class="back">← Dashboard</a>
         <h2>👥 Manajemen Karyawan & Setting Gaji</h2>
+        <p class="sub">Ubah nama, username, jabatan, gaji, atau password dari tombol Edit. Kosongkan password jika tidak ingin mengubahnya.</p>
 
         <form action="/tambah-karyawan" method="POST" class="form-tambah">
-            <div>
-                <label style="font-size: 12px;">Nama Lengkap</label>
-                <input type="text" name="nama_lengkap" placeholder="Contoh: Budi" required style="width: 100%;">
-            </div>
-            <div>
-                <label style="font-size: 12px;">Username (Login)</label>
-                <input type="text" name="username" placeholder="budi123" required style="width: 100%;">
-            </div>
-            <div>
-                <label style="font-size: 12px;">Password</label>
-                <input type="password" name="password" required style="width: 100%;">
-            </div>
-            <div>
-                <label style="font-size: 12px;">Gaji Pokok (Harian)</label>
-                <input type="number" name="gaji_pokok" placeholder="Rp 0" required style="width: 100%;">
-            </div>
-            <div>
-                <label style="font-size: 12px;">Jabatan</label>
-                <select name="role" style="width: 100%;">
+            <div><label>Nama Lengkap</label><input type="text" name="nama_lengkap" placeholder="Contoh: Budi" required></div>
+            <div><label>Username (Login)</label><input type="text" name="username" placeholder="budi123" required></div>
+            <div><label>Password</label><input type="password" name="password" required></div>
+            <div><label>Gaji Pokok (Harian)</label><input type="number" name="gaji_pokok" placeholder="Rp 0" required></div>
+            <div><label>Jabatan</label>
+                <select name="role">
                     <option value="operator">Operator</option>
                     <option value="QC">QC</option>
                     <option value="admin">Admin</option>
                 </select>
             </div>
-            <button type="submit" class="btn-simpan">Tambah</button>
+            <button type="submit" class="btn-simpan">+ Tambah</button>
         </form>
-<div style="overflow-x: auto;">
-        <table>
-            <thead>
-                <tr>
-                    <th>Nama</th>
-                    <th>Jabatan</th>
-                    <th>Gaji Pokok</th>
-                    <th>Aksi</th>
-                </tr>
-            </thead>
-            <tbody>
+
+        <div style="overflow-x: auto;">
+            <table>
+                <thead><tr><th>Nama</th><th>Jabatan</th><th>Gaji Pokok</th><th>Aksi</th></tr></thead>
+                <tbody>
                 <% users.forEach(user => { %>
                 <tr>
+                    <td><strong><%= user.nama_lengkap %></strong><br><small style="color:#888;">User: <%= user.username %></small></td>
+                    <td><span class="badge <%= user.role === 'admin' ? 'badge-admin' : (user.role === 'QC' ? 'badge-qc' : 'badge-op') %>"><%= user.role.toUpperCase() %></span></td>
+                    <td><strong>Rp <%= (user.gaji_pokok || 0).toLocaleString('id-ID') %></strong></td>
                     <td>
-                        <strong><%= user.nama_lengkap %></strong><br>
-                        <small style="color: #888;">User: <%= user.username %></small>
-                    </td>
-                    <td><span class="badge badge-op"><%= user.role.toUpperCase() %></span></td>
-                    <td>Rp <%= (user.gaji_pokok || 0).toLocaleString() %></td>
-                    <td>
-                        <% if(user.username !== 'admin') { %>
+                        <div class="aksi">
+                            <button type="button" class="btn-edit" data-id="<%= user.id %>" data-nama="<%= user.nama_lengkap %>" data-username="<%= user.username %>" data-role="<%= user.role %>" data-gaji="<%= user.gaji_pokok || 0 %>" onclick="bukaEdit(this)">✏️ Edit</button>
+                            <% if(user.username !== 'admin') { %>
                             <form action="/karyawan/resign/<%= user.id %>" method="POST" style="display:inline;" onsubmit="return confirm('Yakin ingin menandai karyawan ini Resign? Akun akan dinonaktifkan permanen.')">
-                                <button type="submit" style="background: none; border: none; cursor: pointer; font-size: 16px;" title="Tandai Resign">🚪 Mark Resign</button>
+                                <button type="submit" class="btn-resign" title="Tandai Resign">🚪 Resign</button>
                             </form>
-                        <% } %>
+                            <% } %>
+                        </div>
                     </td>
                 </tr>
                 <% }) %>
-            </tbody>
-        </table>
+                <% if (!users || users.length === 0) { %><tr><td colspan="4" style="text-align:center; color:#999; padding:24px;">Belum ada karyawan aktif.</td></tr><% } %>
+                </tbody>
+            </table>
+        </div>
     </div>
-</div>
+
+    <!-- MODAL EDIT -->
+    <div id="modalEdit" class="modal-bg" onclick="if(event.target===this) tutupEdit()">
+        <div class="modal">
+            <h3>✏️ Edit Karyawan</h3>
+            <p id="editSubtitle">Ubah data lalu simpan.</p>
+            <form id="formEdit" method="POST">
+                <div class="modal-grid">
+                    <div class="full"><label>Nama Lengkap</label><input type="text" name="nama_lengkap" id="edit_nama" required></div>
+                    <div><label>Username (Login)</label><input type="text" name="username" id="edit_username" required></div>
+                    <div><label>Jabatan</label>
+                        <select name="role" id="edit_role">
+                            <option value="operator">Operator</option>
+                            <option value="QC">QC</option>
+                            <option value="admin">Admin</option>
+                        </select>
+                    </div>
+                    <div class="full"><label>Gaji Pokok (Harian)</label><input type="number" name="gaji_pokok" id="edit_gaji" min="0" required></div>
+                    <div class="full"><label>Password Baru (opsional)</label><input type="password" name="password" id="edit_password" placeholder="Kosongkan jika tidak diubah"><div class="hint">Isi hanya kalau mau ganti password. Jika dikosongkan, password lama tetap dipakai.</div></div>
+                </div>
+                <div class="modal-foot">
+                    <button type="button" class="btn-batal" onclick="tutupEdit()">Batal</button>
+                    <button type="submit" class="btn-simpan" style="padding:11px 20px;">Simpan Perubahan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
 <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            const loader = document.getElementById('loaderSistem');
-            if (loader) {
-                setTimeout(function() {
-                    loader.classList.add('loader-hilang');
-                }, 200);
-            }
-        });
-        setTimeout(function() {
-            const loader = document.getElementById('loaderSistem');
-            if (loader && !loader.classList.contains('loader-hilang')) {
-                loader.classList.add('loader-hilang');
-            }
-        }, 4000);
-    </script>
+function bukaEdit(btn) {
+    const id = btn.dataset.id;
+    const nama = btn.dataset.nama;
+    const username = btn.dataset.username;
+    const role = btn.dataset.role;
+    const gaji = btn.dataset.gaji;
+    document.getElementById('formEdit').action = '/edit-karyawan/' + id;
+    document.getElementById('edit_nama').value = nama || '';
+    document.getElementById('edit_username').value = username || '';
+    document.getElementById('edit_role').value = role || 'operator';
+    document.getElementById('edit_gaji').value = gaji || 0;
+    document.getElementById('edit_password').value = '';
+    document.getElementById('editSubtitle').textContent = 'Mengedit: ' + (nama || username);
+    document.getElementById('modalEdit').classList.add('show');
+}
+function tutupEdit() { document.getElementById('modalEdit').classList.remove('show'); }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') tutupEdit(); });
+</script>
 </body>
 </html>
