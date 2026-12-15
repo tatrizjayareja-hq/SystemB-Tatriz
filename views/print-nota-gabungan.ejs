@@ -291,7 +291,7 @@
                                     let selisih = qtyAcuan - jml;
                                     if (selisih <= 0) return null;
                                     return {
-                                        label: d.nama_desain || d.jenis_bordir || 'Posisi bordir',
+                                        label: d.jenis_bordir || d.jenis_bordir || 'Posisi bordir',
                                         selisih: selisih,
                                         nominal: selisih * (Number(d.harga_customer) || 0)
                                     };
@@ -301,9 +301,7 @@
                         %>
                             <tr>
                                 <td class="text-center"><%= index + 1 %></td>
-                                <td style="font-weight: bold; color: #3a220f;"><%= po.nama_po %>
-                                    <% if (!isKonsisten) { %><br><small style="font-weight:normal; color:#776254;">*Qty bordir variatif</small><% } %>
-                                </td>
+                                <td style="font-weight: bold; color: #3a220f;"><%= po.nama_po %></td>
                                 <td class="text-center"><%= qtyAcuan %> pcs</td>
                                 <td class="text-end"><%= harga1PO.toLocaleString('id-ID') %></td>
                                 <td class="text-end" style="font-weight: bold;"><%= subtotalKotor.toLocaleString('id-ID') %></td>
