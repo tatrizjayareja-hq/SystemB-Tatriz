@@ -291,7 +291,7 @@
                                     let selisih = qtyAcuan - jml;
                                     if (selisih <= 0) return null;
                                     return {
-                                        label: d.jenis_bordir || d.jenis_bordir || 'Posisi bordir',
+                                        label: d.jenis_bordir || d.nama_desain || 'Posisi bordir',
                                         selisih: selisih,
                                         nominal: selisih * (Number(d.harga_customer) || 0)
                                     };
@@ -311,7 +311,7 @@
                                 <% listPotongan.forEach(p => { %>
                                 <tr>
                                     <td></td>
-                                    <td style="color:#776254;">↳ Tidak dibordir <%= p.label %>: <%= p.selisih %> pcs</td>
+                                    <td style="color:#776254;">↳ <%= p.label %> (Tidak dibordir) - <%= p.selisih %> pcs</td>
                                     <td></td>
                                     <td></td>
                                     <td class="text-end" style="color:#9e2a2b;">(<%= p.nominal.toLocaleString('id-ID') %>)</td>
