@@ -275,29 +275,60 @@
                             let poDetails = details.filter(d => Number(d.po_id) === Number(po.id));
                     %>
 
-                    <% if (mode === 'simple') { 
-                        let qtys = poDetails.map(d => Number(d.jumlah));
-                        let maxQty = qtys.length > 0 ? Math.max(...qtys) : 0;
-                        let isKonsisten = qtys.every(q => q === maxQty);
+                    <% if (mode === 'simple') {
+                            let qtys = poDetails.map(d => Number(d.jumlah) || 0);
+                            let qtyAcuan = qtys.length > 0 ? Math.max(...qtys) : 0;
+                            let isKonsisten = qtys.length > 0 && qtys.every(q => q === qtyAcuan);
 
-                        let teksQty = isKonsisten ? `${maxQty} pcs` : `${maxQty} pcs*`;
-                        let teksHargaSatuan = (isKonsisten && maxQty > 0) 
-                            ? Math.round(totalHargaPO / maxQty).toLocaleString('id-ID') 
-                            : "-";
-                    %>
-                        <tr>
-                            <td class="text-center"><%= index + 1 %></td>
-                            <td style="font-weight: bold; color: #3a220f;"><%= po.nama_po %>
-                                <% if (!isKonsisten) { %><br><small style="font-weight:normal; color:#776254;">*Qty bordir variatif</small><% } %>
-                            </td>
-                            <td class="text-center"><%= teksQty %></td>
-                            <td class="text-end"><%= teksHargaSatuan %></td>
-                            <td class="text-end" style="font-weight: bold;"><%= totalHargaPO.toLocaleString('id-ID') %></td>
-                        </tr>
+                            // Harga 1 PO = jumlah semua harga_customer (harga per set/pcs lengkap)
+                            let harga1PO = poDetails.reduce((sum, d) => sum + (Number(d.harga_customer) || 0), 0);
+                            let subtotalKotor = qtyAcuan * harga1PO;
 
-                    <% } else { 
-                        let hargaPerSet = poDetails.reduce((sum, d) => sum + (d.harga_customer || 0), 0);
-                    %>
+                            // Pengurangan per posisi yang qty-nya di bawah qtyAcuan (Opsi B: tanpa harga satuan)
+                            let listPotongan = poDetails
+                                .map(d => {
+                                    let jml = Number(d.jumlah) || 0;
+                                    let selisih = qtyAcuan - jml;
+                                    if (selisih <= 0) return null;
+                                    return {
+                                        label: d.nama_desain || d.jenis_bordir || 'Posisi bordir',
+                                        selisih: selisih,
+                                        nominal: selisih * (Number(d.harga_customer) || 0)
+                                    };
+                                })
+                                .filter(Boolean);
+                            let totalPotongan = listPotongan.reduce((sum, p) => sum + p.nominal, 0);
+                        %>
+                            <tr>
+                                <td class="text-center"><%= index + 1 %></td>
+                                <td style="font-weight: bold; color: #3a220f;"><%= po.nama_po %>
+                                    <% if (!isKonsisten) { %><br><small style="font-weight:normal; color:#776254;">*Qty bordir variatif</small><% } %>
+                                </td>
+                                <td class="text-center"><%= qtyAcuan %> pcs</td>
+                                <td class="text-end"><%= harga1PO.toLocaleString('id-ID') %></td>
+                                <td class="text-end" style="font-weight: bold;"><%= subtotalKotor.toLocaleString('id-ID') %></td>
+                            </tr>
+
+                            <% if (listPotongan.length > 0) { %>
+                                <% listPotongan.forEach(p => { %>
+                                <tr>
+                                    <td></td>
+                                    <td style="color:#776254;">↳ Tidak dibordir <%= p.label %>: <%= p.selisih %> pcs</td>
+                                    <td></td>
+                                    <td></td>
+                                    <td class="text-end" style="color:#9e2a2b;">(<%= p.nominal.toLocaleString('id-ID') %>)</td>
+                                </tr>
+                                <% }) %>
+                                <tr>
+                                    <td></td>
+                                    <td style="font-weight:bold; color:#3a220f;">Total PO</td>
+                                    <td></td>
+                                    <td></td>
+                                    <td class="text-end" style="font-weight: bold; color: #3a220f;"><%= totalHargaPO.toLocaleString('id-ID') %></td>
+                                </tr>
+                            <% } %>
+
+                        <% } else { %>
                         <tr class="master-row">
                             <td class="text-center"><%= index + 1 %></td>
                             <td colspan="2" style="color: #3a220f;">PO: <%= po.nama_po %></td>
