@@ -326,7 +326,9 @@
                                 </tr>
                             <% } %>
 
-                        <% } else { %>
+                        <% } else { 
+                            let hargaPerSet = poDetails.reduce((sum, d) => sum + (Number(d.harga_customer) || 0), 0);
+                        %>
                         <tr class="master-row">
                             <td class="text-center"><%= index + 1 %></td>
                             <td colspan="2" style="color: #3a220f;">PO: <%= po.nama_po %></td>
