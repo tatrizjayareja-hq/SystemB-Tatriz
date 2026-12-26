@@ -1,0 +1,85 @@
+<%- include('partials/header') %>
+
+<style>
+  .card { background:#fff; padding:16px; border-radius:12px; margin-bottom:12px; }
+  .card label { display:block; font-size:13px; margin-top:10px; color:#555; }
+  .card input { width:100%; padding:10px; margin-top:4px; box-sizing:border-box;
+                border:1px solid #ccc; border-radius:8px; font-size:16px; }
+  .row { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .btn-tambah { width:100%; padding:12px; border:0; border-radius:8px;
+                background:#111; color:#fff; font-size:16px; margin-top:12px; }
+  .hasil { font-size:15px; line-height:1.7; margin-top:10px; }
+  .gede { font-size:22px; font-weight:bold; }
+</style>
+
+<div class="card">
+  <h3>Pengaturan</h3>
+  <div class="row">
+    <div><label>Jumlah barang</label><input id="qty" type="number" value="500"></div>
+    <div><label>Cadangan (%)</label><input id="waste" type="number" value="5"></div>
+  </div>
+  <div class="row">
+    <div><label>Gram kones</label><input id="gram" type="number" value="70"></div>
+    <div><label>Kode benang (denier)</label><input id="denier" type="number" value="120"></div>
+  </div>
+  <div class="row">
+    <div><label>Ply</label><input id="ply" type="number" value="2"></div>
+    <div><label>Isi 1 kones</label><input id="isi" disabled></div>
+  </div>
+</div>
+
+<div id="warna"></div>
+
+<button class="btn-tambah" onclick="tambahWarna()">+ Tambah Warna</button>
+
+<script>
+function tambahWarna(nama='', meter='', stok=0) {
+  const div = document.createElement('div');
+  div.className = 'card warna';
+  div.innerHTML = `
+    <label>Kode / warna benang</label>
+    <input class="nama" value="${nama}" placeholder="1141 COKLAT MD">
+    <div class="row">
+      <div><label>Meter per barang</label>
+      <input class="meter" type="number" step="0.01" value="${meter}"></div>
+      <div><label>Stok kones</label>
+      <input class="stok" type="number" value="${stok}"></div>
+    </div>
+    <div class="hasil"></div>`;
+  document.getElementById('warna').appendChild(div);
+  div.querySelectorAll('input').forEach(i => i.oninput = hitung);
+  hitung();
+}
+
+function hitung() {
+  const qty = +document.getElementById('qty').value || 0;
+  const waste = +document.getElementById('waste').value || 0;
+  const gram = +document.getElementById('gram').value || 0;
+  const denier = +document.getElementById('denier').value || 0;
+  const ply = +document.getElementById('ply').value || 0;
+
+  const isi = gram * 9000 / (denier * ply);
+  document.getElementById('isi').value =
+    Math.round(isi).toLocaleString('id-ID') + ' meter';
+
+  document.querySelectorAll('.warna').forEach(div => {
+    const meter = +div.querySelector('.meter').value || 0;
+    const stok = +div.querySelector('.stok').value || 0;
+    const total = meter * qty * (1 + waste / 100);
+    const butuh = Math.ceil(total / isi);
+    const tuku = Math.max(0, butuh - stok);
+    div.querySelector('.hasil').innerHTML =
+      `Total: ${Math.round(total).toLocaleString('id-ID')} meter<br>
+       Butuh: <b>${butuh} kones</b> | Stok: ${stok}<br>
+       <span class="gede">Tuku maneh: ${tuku} kones</span>`;
+  });
+}
+
+document.querySelectorAll('#qty,#waste,#gram,#denier,#ply')
+  .forEach(i => i.oninput = hitung);
+
+tambahWarna('1127 Cream', 113.80, 0);
+tambahWarna('1141 COKLAT MD', 139.67, 0);
+</script>
+
+<%- include('partials/footer') %>

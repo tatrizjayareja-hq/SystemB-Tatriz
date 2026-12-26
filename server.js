@@ -5506,7 +5506,10 @@ cron.schedule('0 8 * * *', async () => {
     }
 });
 
-// --- LOGIKA ROUTES AKAN DI MASUKKAN DI SINI ---
+app.get('/hitung-benang', (req, res) => {
+  res.render('hitung-benang', { APP_VERSION });
+});
+
 
 // Handler jika rute tidak ditemukan
 app.use((req, res) => {
