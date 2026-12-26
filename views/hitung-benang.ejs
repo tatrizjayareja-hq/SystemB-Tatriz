@@ -1,16 +1,26 @@
 <%- include('partials/header') %>
 
 <style>
+  .page-benang { max-width: 760px; margin: 0 auto; padding: 12px; padding-bottom: 90px; }
   .card { background:#fff; padding:16px; border-radius:12px; margin-bottom:12px; }
   .card label { display:block; font-size:13px; margin-top:10px; color:#555; }
-  .card input { width:100%; padding:10px; margin-top:4px; box-sizing:border-box;
+  .card input { width:100%; padding:12px 10px; margin-top:4px; box-sizing:border-box;
                 border:1px solid #ccc; border-radius:8px; font-size:16px; }
   .row { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-  .btn-tambah { width:100%; padding:12px; border:0; border-radius:8px;
-                background:#111; color:#fff; font-size:16px; margin-top:12px; }
+  .btn-tambah { width:100%; padding:14px; border:0; border-radius:8px;
+                background:#111; color:#fff; font-size:16px; margin-top:4px; }
   .hasil { font-size:15px; line-height:1.7; margin-top:10px; }
   .gede { font-size:22px; font-weight:bold; }
+
+  @media (max-width: 380px) {
+    .page-benang { padding: 8px; padding-bottom: 90px; }
+    .card { padding: 12px; }
+    .row { gap: 8px; }
+    .gede { font-size: 20px; }
+  }
 </style>
+
+<div class="page-benang">
 
 <div class="card">
   <h3>Pengaturan</h3>
@@ -41,7 +51,7 @@ function tambahWarna(nama='', meter='', stok=0) {
     <input class="nama" value="${nama}" placeholder="1141 COKLAT MD">
     <div class="row">
       <div><label>Meter per barang</label>
-      <input class="meter" type="number" step="0.01" value="${meter}"></div>
+      <input class="meter" type="number" step="0.01" inputmode="decimal" value="${meter}">
       <div><label>Stok kones</label>
       <input class="stok" type="number" value="${stok}"></div>
     </div>
@@ -81,5 +91,7 @@ document.querySelectorAll('#qty,#waste,#gram,#denier,#ply')
 tambahWarna('1127 Cream', 113.80, 0);
 tambahWarna('1141 COKLAT MD', 139.67, 0);
 </script>
+
+</div>
 
 <%- include('partials/footer') %>
