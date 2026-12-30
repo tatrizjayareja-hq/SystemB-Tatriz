@@ -5522,7 +5522,10 @@ app.get('/hitung-benang', (req, res) => {
   res.render('hitung-benang', { APP_VERSION });
 });
 
-app.use('/driver-check', isAdmin, isMaster, require('./driver-check'));
+  app.get('/driver-check', isAdmin, isMaster, (req, res) => {
+      res.render('driver-check');
+  });
+
 
 // Handler jika rute tidak ditemukan
 app.use((req, res) => {
