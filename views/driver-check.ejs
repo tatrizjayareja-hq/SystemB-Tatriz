@@ -1,191 +1,209 @@
-const express = require('express');
-const router = express.Router();
-
-function khususMaster(req, res, next) {
-  const user = req.session && req.session.user;
-  if (user && user.tenantId === 1) return next();
-  return res.status(403).send('Akses ditolak');
-}
-
-router.get('/', (req, res) => {
-  res.send(`<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="id">
 <head>
-<meta charset="utf-8">
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cek Driver - Jalur Short</title>
+<title>Cek Driver</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 <style>
-  body { font-family: sans-serif; max-width: 560px; margin: auto; padding: 16px; }
-  #bar { height: 10px; background: #ddd; border-radius: 5px; }
-  #isi { height: 10px; background: #2a2; border-radius: 5px; width: 0; transition: width .3s; }
-  input, select, button { width: 100%; padding: 14px; margin: 8px 0; font-size: 18px; box-sizing: border-box; }
-  button:disabled { opacity: .4; }
-  .ijo { background: #e6f7e6; border: 1px solid #2a2; padding: 12px; border-radius: 8px; }
-  .abang { background: #fde6e6; border: 1px solid #c22; padding: 12px; border-radius: 8px; }
-  pre { background: #f4f4f4; padding: 12px; border-radius: 8px; white-space: pre-wrap; }
+  body{background:#f4f6f9}
+  .step{display:none}
+  .step.active{display:block}
+  .tutorial{background:#fff8e1;border:1px solid #f39c12;border-radius:12px;padding:14px}
+  .clue{background:#e8f8f0;border:1px solid #27ae60;border-radius:12px;padding:14px}
+  .bahaya{background:#fdecea;border:1px solid #e74c3c;border-radius:12px;padding:14px}
 </style>
 </head>
 <body>
-<h2>Cek Driver - Jalur Short</h2>
-<div id="bar"><div id="isi"></div></div>
-<p id="nomer"></p>
-<h3 id="judhul"></h3>
-<p id="pitakon"></p>
-<div id="input"></div>
-<div id="pesen"></div>
-<button id="lanjut" onclick="maju()" disabled>Lanjut</button>
-<button onclick="mundur()">Mundur</button>
-<button onclick="ulang()">Ulang dari Awal</button>
-<pre id="ringkesan"></pre>
+<div class="container py-4" style="max-width:720px">
+  <a href="/dashboard" class="btn btn-sm btn-outline-secondary mb-3">&larr; Dashboard</a>
+  <h4 class="fw-bold">🔧 Cek Driver: Panduan Langkah demi Langkah</h4>
+  <p class="text-muted">Ikuti urutannya, isi hasil ukur, halaman yang menentukan langkah berikutnya.</p>
+
+  <!-- LANGKAH 0 -->
+  <div class="card p-3 step active" id="step0">
+    <h6 class="fw-bold">Langkah 0: Gejala awalnya apa?</h6>
+    <select id="gejala" class="form-select mb-3">
+      <option value="short">Short / sekring putus / MCB turun</option>
+      <option value="mati">Mati total, tidak short</option>
+      <option value="alarm">Nyala tapi alarm / error</option>
+    </select>
+    <button class="btn btn-warning fw-bold" onclick="mulai()">Mulai Cek</button>
+    <div id="gejalaLain" class="alert alert-info mt-3" style="display:none">
+      Panduan rinci saat ini baru untuk gejala <b>short</b>. Untuk gejala lain, mulai saja dari Langkah 1 cek elco, urutannya tetap sama.
+      <button class="btn btn-sm btn-primary d-block mt-2" onclick="ke('step1')">Tetap Lanjut ke Langkah 1</button>
+    </div>
+  </div>
+
+  <!-- LANGKAH 1 -->
+  <div class="card p-3 step" id="step1">
+    <h6 class="fw-bold">Langkah 1: Cek Elco Bus DC</h6>
+    <div class="bahaya mb-3">⚠️ <b>Keamanan dulu:</b> cabut listrik, tunggu 5 menit, buang muatan elco pakai resistor 10k/5W ditempelkan ke kaki + dan &minus; selama 10 detik. Elco bus bisa menyimpan 300V lebih walau listrik sudah dicabut.</div>
+    <div class="tutorial mb-3">
+      <b>Tutorial:</b>
+      <ol class="mb-0">
+        <li>Lihat fisik elco: kembung di atas, bocor cairan, atau karet bawah terdorong keluar?</li>
+        <li>Multimeter setel ke mode <b>continuity (buzzer)</b> atau ohm.</li>
+        <li>Probe merah ke kaki <b>+</b> elco, probe hitam ke kaki <b>&minus;</b>.</li>
+        <li>Normal: buzzer bunyi sebentar lalu berhenti, nilai ohm naik terus (elco sedang mengisi).</li>
+        <li>Tidak normal: buzzer bunyi terus-menerus, nilai ohm tetap kecil di bawah 10 ohm.</li>
+      </ol>
+    </div>
+    <label class="form-label">Kondisi fisik elco</label>
+    <select id="fisikElco" class="form-select mb-2">
+      <option value="normal">Normal, tidak kembung/bocor</option>
+      <option value="rusak">Kembung / bocor / rusak</option>
+    </select>
+    <label class="form-label">Hasil ukur di kaki elco (masih terpasang)</label>
+    <select id="ukurElco" class="form-select mb-3">
+      <option value="normal">Bunyi sebentar lalu berhenti, ohm naik</option>
+      <option value="short">Bunyi terus / ohm tetap di bawah 10</option>
+    </select>
+    <button class="btn btn-warning fw-bold" onclick="cekElcoTerpasang()">Lanjut</button>
+  </div>
+
+  <!-- LANGKAH 1B -->
+  <div class="card p-3 step" id="step1b">
+    <h6 class="fw-bold">Langkah 1B: Pastikan Elconya, Lepas dari Rangkaian</h6>
+    <div class="tutorial mb-3">
+      <b>Tutorial:</b> short di kaki elco belum tentu elconya yang rusak, bisa komponen sesudahnya. Jadi elco <b>dilepas dulu</b>, lalu diukur di luar rangkaian pakai mode kapasitansi (uF) di multimeter. Catat nilai yang tertulis di badan elco, bandingkan dengan hasil ukur. Selisih lebih dari 20% berarti elco sudah lemah/rusak. Sekalian ukur antar kakinya: tidak boleh short.
+    </div>
+    <label class="form-label">Nilai tertulis di badan elco (uF)</label>
+    <input type="number" id="elcoNominal" class="form-control mb-2" placeholder="contoh: 470">
+    <label class="form-label">Hasil ukur kapasitansi (uF)</label>
+    <input type="number" id="elcoTerukur" class="form-control mb-2" placeholder="contoh: 180">
+    <label class="form-label">Antar kaki elco short?</label>
+    <select id="elcoShort" class="form-select mb-3">
+      <option value="tidak">Tidak short</option>
+      <option value="ya">Ya, short / buzzer bunyi terus</option>
+    </select>
+    <button class="btn btn-warning fw-bold" onclick="cekElcoLepas()">Nilai Elconya</button>
+  </div>
+
+  <!-- LANGKAH 2 -->
+  <div class="card p-3 step" id="step2">
+    <h6 class="fw-bold">Langkah 2: Cek Dioda Bridge</h6>
+    <div class="tutorial mb-3">
+      <b>Tutorial:</b> multimeter mode <b>dioda</b>. Ukur tiap kaki AC ke kaki + dan ke kaki &minus; bridge, bolak-balik probe-nya. Normal: satu arah terbaca <b>0.4 sampai 0.7</b>, arah sebaliknya <b>OL</b> (tidak nyambung). Kalau ada yang terbaca 0.000 atau bunyi terus dua arah, dioda itu short.
+    </div>
+    <label class="form-label">Hasil ukur dioda bridge</label>
+    <select id="hasilBridge" class="form-select mb-3">
+      <option value="normal">Semua normal, 0.4-0.7 satu arah, OL arah sebaliknya</option>
+      <option value="short">Ada yang short / 0.000 / bunyi dua arah</option>
+      <option value="putus">Ada yang putus, OL dua arah</option>
+    </select>
+    <button class="btn btn-warning fw-bold" onclick="cekBridge()">Lanjut</button>
+  </div>
+
+  <!-- LANGKAH 3 -->
+  <div class="card p-3 step" id="step3">
+    <h6 class="fw-bold">Langkah 3: Cek Transistor / MOSFET / IGBT</h6>
+    <div class="tutorial mb-3">
+      <b>Tutorial:</b> multimeter mode <b>dioda</b>. Untuk MOSFET/IGBT, ukur kaki <b>Drain/Collector</b> ke <b>Source/Emitter</b> bolak-balik: normal satu arah terbaca dioda bodi sekitar 0.4-0.6, arah sebaliknya OL. Lalu ukur <b>Gate</b> ke Source dan Gate ke Drain: dua-duanya harus OL. Kalau ada yang 0.000 atau bunyi terus, transistor itu short. Ini penyebab short paling sering sesudah elco dan bridge.
+    </div>
+    <label class="form-label">Hasil ukur transistor</label>
+    <select id="hasilTransistor" class="form-select mb-3">
+      <option value="normal">Semua normal, tidak ada yang short</option>
+      <option value="short">Ada yang short antar kakinya</option>
+    </select>
+    <button class="btn btn-warning fw-bold" onclick="cekTransistor()">Lihat Kesimpulan</button>
+  </div>
+
+  <!-- KESIMPULAN -->
+  <div class="card p-3 step" id="hasil">
+    <h6 class="fw-bold">📋 Kesimpulan</h6>
+    <div id="isiKesimpulan"></div>
+    <button class="btn btn-outline-secondary mt-3" onclick="location.reload()">Ulangi dari Awal</button>
+  </div>
+</div>
 
 <script>
-const STEPS = [
-  { judhul: 'Gejala',
-    pitakon: 'Gejala awalnya apa?',
-    tipe: 'gejala',
-    ijo: v => true,
-    abang: '' },
+var catatan = [];
 
-  { judhul: 'Visual elco & kaki komponen',
-    pitakon: 'Ada yang keropos, menggembung, gosong, atau bekas cairan?',
-    tipe: 'yaora',
-    ijo: v => v === 'tidak',
-    abang: 'Ada kerusakan fisik. Ganti dulu, jangan dicolok.' },
+function ke(id){
+  document.querySelectorAll('.step').forEach(function(s){ s.classList.remove('active'); });
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
+}
 
-  { judhul: 'Tegangan sisa di elco',
-    pitakon: 'Mode DC di kaki elco, isi voltnya',
-    tipe: 'angka',
-    ijo: v => v < 5,
-    abang: 'Masih ada muatan, kosongkan dulu sebelum menyentuh.' },
+function mulai(){
+  if(document.getElementById('gejala').value === 'short'){ ke('step1'); }
+  else { document.getElementById('gejalaLain').style.display = 'block'; }
+}
 
-  { judhul: 'Sekring',
-    pitakon: 'Mode continuity, bunyi atau tidak?',
-    tipe: 'bunyi',
-    ijo: v => v === 'bunyi',
-    bolehLanjut: true,
-    abang: 'Sekring putus. Ini petunjuk: kemungkinan ada short. Jangan ganti sekring dulu, lanjut cek bus.' },
+function clueTesDulu(komponen){
+  return '<div class="clue mt-3">💡 <b>Clue:</b> sesudah ' + komponen + ' diganti, <b>jangan lanjut cek komponen lain dulu</b>. ' +
+    'Tes dulu bertahap: nyalakan <b>tanpa beban/motor</b>, kalau bisa lewat lampu seri atau pembatas arus. ' +
+    'Cek tegangan bus DC, dengarkan bunyi aneh, raba apakah ada yang panas berlebihan dalam 1-2 menit. ' +
+    'Kalau semua normal dan tidak short lagi, berarti selesai, kerusakan memang di situ. ' +
+    'Baru kalau sesudah diganti masih short, ulangi panduan ini dan lanjut ke langkah berikutnya.</div>';
+}
 
-  { judhul: 'Short bus 1',
-    pitakon: 'Mode dioda di kaki elco, merah di +, hitam di -. Isi angka, kalau OL tekan tombol OL',
-    tipe: 'angka',
-    ijo: v => v > 300,
-    bolehLanjut: true,
-    abang: 'Angka kecil, curiga short. Lanjut ukur dibalik untuk memastikan.' },
+function kesimpulan(judul, isi, komponenDiganti){
+  var html = '<h5 class="fw-bold">' + judul + '</h5><p>' + isi + '</p>';
+  if(komponenDiganti){ html += clueTesDulu(komponenDiganti); }
+  html += '<hr><b>Catatan hasil ukur:</b><ul>';
+  catatan.forEach(function(c){ html += '<li>' + c + '</li>'; });
+  html += '</ul>';
+  document.getElementById('isiKesimpulan').innerHTML = html;
+  ke('hasil');
+}
 
-  { judhul: 'Short bus 2',
-    pitakon: 'Probe dibalik, merah di -, hitam di +. Isi angka, kalau OL tekan tombol OL',
-    tipe: 'angka',
-    ijo: v => v > 300,
-    abang: 'Dua arah angka kecil = short di bus. Isolasi berurutan, ukur ulang di titik ini setiap langkah: 1) angkat resistor gate, 2) lepas elco satu, 3) lepas elco satunya, 4) masih short, curiga GBJ. Kalau angka sudah naik, komponen yang terakhir dilepas itu penyebabnya.' },
-
-  { judhul: 'Resistor gate',
-    pitakon: 'Mode ohm, contoh R05J. Isi angka ohmnya, kalau OL tekan tombol OL',
-    tipe: 'angka',
-    ijo: v => v > 0.5 && v < 50,
-    abang: 'OL atau 0, resistor gate rusak. Periksa juga MOSFET yang gate-nya terhubung ke resistor ini.' },
-
-  { judhul: 'Pasang kembali',
-    pitakon: 'Semua kaki yang diangkat sudah disolder kembali, elco pengganti kutubnya sudah benar, sekring sudah diganti nilai yang sama?',
-    tipe: 'yaora2',
-    ijo: v => v === 'ya',
-    abang: 'Selesaikan dulu. Kaki resistor gate yang menggantung dan elco terbalik kutub itu berbahaya.' },
-
-  { judhul: 'Tes hidup',
-    pitakon: 'Colok listrik, LED menyala normal?',
-    tipe: 'yaora2',
-    ijo: v => v === 'ya',
-    abang: 'Supply kecil belum bekerja, atau sekring putus lagi. Cabut, jangan tes motor dulu, kembali ke cek bus.' },
-
-  { judhul: 'Tes motor',
-    pitakon: 'Perintah putar pelan, putarannya bagaimana?',
-    tipe: 'motor',
-    ijo: v => v === 'halus',
-    abang: 'Catat keadaannya. Short sudah beres, ini PR berikutnya.' }
-];
-
-let i = 0;
-const hasil = [];
-
-function gambar() {
-  const s = STEPS[i];
-  document.getElementById('nomer').textContent =
-    'Step ' + (i + 1) + ' dari ' + STEPS.length;
-  document.getElementById('isi').style.width =
-    (i / STEPS.length * 100) + '%';
-  document.getElementById('judhul').textContent = s.judhul;
-  document.getElementById('pitakon').textContent = s.pitakon;
-  document.getElementById('pesen').innerHTML = '';
-  document.getElementById('pesen').className = '';
-  document.getElementById('lanjut').disabled = true;
-  document.getElementById('lanjut').textContent =
-    i === STEPS.length - 1 ? 'Selesai' : 'Lanjut';
-
-  const w = document.getElementById('input');
-  if (s.tipe === 'angka') {
-    w.innerHTML =
-      '<input type="number" step="any" inputmode="decimal" oninput="nilai(this.value)">' +
-      '<button type="button" onclick="nilai(9999)">OL</button>';
+function cekElcoTerpasang(){
+  var fisik = document.getElementById('fisikElco').value;
+  var ukur  = document.getElementById('ukurElco').value;
+  catatan.push('Fisik elco: ' + fisik + ', ukur terpasang: ' + ukur);
+  if(fisik === 'rusak' || ukur === 'short'){
+    ke('step1b');
   } else {
-    const opsi =
-      s.tipe === 'bunyi'  ? ['', 'bunyi', 'tidak'] :
-      s.tipe === 'motor'  ? ['', 'halus', 'kasar', 'tidak berputar'] :
-      s.tipe === 'gejala' ? ['', 'LED mati / listrik njeglek',
-                                 'LED hidup, motor kasar',
-                                 'LED hidup, motor tidak berputar',
-                                 'Lainnya'] :
-                            ['', 'ya', 'tidak'];
-    w.innerHTML =
-      '<select onchange="nilai(this.value)">' +
-      opsi.map(o => '<option value="' + o + '">' + o + '</option>').join('') +
-      '</select>';
+    catatan.push('Elco terpasang normal, lanjut cek bridge');
+    ke('step2');
   }
 }
 
-function nilai(v) {
-  if (v === '' || v === null) return;
-  const s = STEPS[i];
-  const val = s.tipe === 'angka' ? parseFloat(v) : v;
-  if (s.tipe === 'angka' && isNaN(val)) return;
-
-  const ok = s.ijo(val);
-  hasil[i] = { step: s.judhul, nilai: val, status: ok ? 'ijo' : 'abang' };
-
-  const p = document.getElementById('pesen');
-  p.className = ok ? 'ijo' : 'abang';
-  p.textContent = ok
-    ? 'IJO, bisa lanjut.'
-    : 'ABANG. ' + s.abang;
-
-  document.getElementById('lanjut').disabled = !(ok || s.bolehLanjut);
-}
-
-function maju() {
-  if (i < STEPS.length - 1) {
-    i++;
-    gambar();
+function cekElcoLepas(){
+  var nominal = parseFloat(document.getElementById('elcoNominal').value);
+  var terukur = parseFloat(document.getElementById('elcoTerukur').value);
+  var short   = document.getElementById('elcoShort').value;
+  if(!nominal || isNaN(terukur)){ alert('Isi dulu nilai nominal dan hasil ukur elconya'); return; }
+  var selisih = Math.abs(terukur - nominal) / nominal * 100;
+  catatan.push('Elco nominal ' + nominal + ' uF, terukur ' + terukur + ' uF, selisih ' + selisih.toFixed(0) + '%, short: ' + short);
+  if(short === 'ya' || selisih > 20){
+    kesimpulan('Elco dipastikan bermasalah',
+      'Nilai elco menyimpang ' + selisih.toFixed(0) + '% dari nominal' + (short === 'ya' ? ' dan antar kakinya short' : '') +
+      '. Ganti elco dengan nilai uF sama dan voltase sama atau lebih tinggi. Sampai di sini saja dulu, tidak perlu cek bridge dan transistor.',
+      'elco');
   } else {
-    document.getElementById('isi').style.width = '100%';
-    document.getElementById('ringkesan').textContent =
-      'RINGKASAN\\n' +
-      hasil.map(h => '- ' + h.step + ': ' + h.nilai + ' (' + h.status + ')').join('\\n');
+    catatan.push('Nilai elco sesuai, pasang kembali, lanjut cek bridge');
+    alert('Nilai elco sesuai (selisih ' + selisih.toFixed(0) + '%). Pasang kembali elconya, kita lanjut cek komponen berikutnya.');
+    ke('step2');
   }
 }
 
-function mundur() {
-  if (i > 0) { i--; gambar(); }
+function cekBridge(){
+  var h = document.getElementById('hasilBridge').value;
+  catatan.push('Dioda bridge: ' + h);
+  if(h !== 'normal'){
+    kesimpulan('Dioda bridge bermasalah',
+      'Bridge terbaca ' + h + '. Ganti dioda bridge dengan ampere dan voltase sama atau lebih tinggi. Berhenti di sini dulu, belum perlu cek transistor.',
+      'dioda bridge');
+  } else {
+    ke('step3');
+  }
 }
 
-function ulang() {
-  i = 0;
-  hasil.length = 0;
-  document.getElementById('ringkesan').textContent = '';
-  gambar();
+function cekTransistor(){
+  var h = document.getElementById('hasilTransistor').value;
+  catatan.push('Transistor/MOSFET/IGBT: ' + h);
+  if(h === 'short'){
+    kesimpulan('Transistor / MOSFET / IGBT short',
+      'Elco dan bridge normal, transistornya yang short. Ganti dengan tipe yang sama. Sekalian cek resistor gate dan dioda di sekitarnya, karena transistor short sering merembet ke situ.',
+      'transistor');
+  } else {
+    kesimpulan('Elco, bridge, transistor semua normal',
+      'Short bukan dari tiga komponen utama itu. Lanjut periksa: varistor (MOV) di input, kapasitor filter, IC regulator, dan jalur PCB yang mungkin gosong atau solderan menyatu. Ukur short per bagian dengan melepas komponen satu per satu.', null);
+  }
 }
-
-gambar();
 </script>
 </body>
-</html>`);
-});
-
-module.exports = router;
+</html>
