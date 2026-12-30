@@ -103,11 +103,20 @@ const isQC = (req, res, next) => {
     const userRole = (req.session.role || '').toLowerCase();
 
     // Sekarang "QC" atau "qc", "ADMIN" atau "admin" semuanya pasti lolos
-    if (userRole === 'qc' || userRole === 'admin') {
+        if (userRole === 'qc' || userRole === 'admin') {
         return next();
     }
 
     res.status(403).send("Akses Ditolak: Fitur Khusus QC!");
+};
+
+// 4. Cek Super Admin (khusus master)
+const isMaster = (req, res, next) => {
+    if (!res.locals.access || !res.locals.access.isSuperAdmin) {
+        console.warn(`🚨 Akses ilegal ke /driver-check oleh User ID: ${req.session.userId} dari Tenant: ${req.session.tenantId}`);
+        return res.status(403).render('404', { message: "Akses Ditolak: Fitur Khusus Super Admin!" });
+    }
+    next();
 };
 
 // ==============================================================
@@ -5513,6 +5522,7 @@ app.get('/hitung-benang', (req, res) => {
   res.render('hitung-benang', { APP_VERSION });
 });
 
+app.use('/driver-check', isAdmin, isMaster, require('./driver-check'));
 
 // Handler jika rute tidak ditemukan
 app.use((req, res) => {

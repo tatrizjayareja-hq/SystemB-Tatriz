@@ -1,0 +1,191 @@
+const express = require('express');
+const router = express.Router();
+
+function khususMaster(req, res, next) {
+  const user = req.session && req.session.user;
+  if (user && user.tenantId === 1) return next();
+  return res.status(403).send('Akses ditolak');
+}
+
+router.get('/', (req, res) => {
+  res.send(`<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cek Driver - Jalur Short</title>
+<style>
+  body { font-family: sans-serif; max-width: 560px; margin: auto; padding: 16px; }
+  #bar { height: 10px; background: #ddd; border-radius: 5px; }
+  #isi { height: 10px; background: #2a2; border-radius: 5px; width: 0; transition: width .3s; }
+  input, select, button { width: 100%; padding: 14px; margin: 8px 0; font-size: 18px; box-sizing: border-box; }
+  button:disabled { opacity: .4; }
+  .ijo { background: #e6f7e6; border: 1px solid #2a2; padding: 12px; border-radius: 8px; }
+  .abang { background: #fde6e6; border: 1px solid #c22; padding: 12px; border-radius: 8px; }
+  pre { background: #f4f4f4; padding: 12px; border-radius: 8px; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<h2>Cek Driver - Jalur Short</h2>
+<div id="bar"><div id="isi"></div></div>
+<p id="nomer"></p>
+<h3 id="judhul"></h3>
+<p id="pitakon"></p>
+<div id="input"></div>
+<div id="pesen"></div>
+<button id="lanjut" onclick="maju()" disabled>Lanjut</button>
+<button onclick="mundur()">Mundur</button>
+<button onclick="ulang()">Ulang dari Awal</button>
+<pre id="ringkesan"></pre>
+
+<script>
+const STEPS = [
+  { judhul: 'Gejala',
+    pitakon: 'Gejala awalnya apa?',
+    tipe: 'gejala',
+    ijo: v => true,
+    abang: '' },
+
+  { judhul: 'Visual elco & kaki komponen',
+    pitakon: 'Ada yang keropos, menggembung, gosong, atau bekas cairan?',
+    tipe: 'yaora',
+    ijo: v => v === 'tidak',
+    abang: 'Ada kerusakan fisik. Ganti dulu, jangan dicolok.' },
+
+  { judhul: 'Tegangan sisa di elco',
+    pitakon: 'Mode DC di kaki elco, isi voltnya',
+    tipe: 'angka',
+    ijo: v => v < 5,
+    abang: 'Masih ada muatan, kosongkan dulu sebelum menyentuh.' },
+
+  { judhul: 'Sekring',
+    pitakon: 'Mode continuity, bunyi atau tidak?',
+    tipe: 'bunyi',
+    ijo: v => v === 'bunyi',
+    bolehLanjut: true,
+    abang: 'Sekring putus. Ini petunjuk: kemungkinan ada short. Jangan ganti sekring dulu, lanjut cek bus.' },
+
+  { judhul: 'Short bus 1',
+    pitakon: 'Mode dioda di kaki elco, merah di +, hitam di -. Isi angka, kalau OL tekan tombol OL',
+    tipe: 'angka',
+    ijo: v => v > 300,
+    bolehLanjut: true,
+    abang: 'Angka kecil, curiga short. Lanjut ukur dibalik untuk memastikan.' },
+
+  { judhul: 'Short bus 2',
+    pitakon: 'Probe dibalik, merah di -, hitam di +. Isi angka, kalau OL tekan tombol OL',
+    tipe: 'angka',
+    ijo: v => v > 300,
+    abang: 'Dua arah angka kecil = short di bus. Isolasi berurutan, ukur ulang di titik ini setiap langkah: 1) angkat resistor gate, 2) lepas elco satu, 3) lepas elco satunya, 4) masih short, curiga GBJ. Kalau angka sudah naik, komponen yang terakhir dilepas itu penyebabnya.' },
+
+  { judhul: 'Resistor gate',
+    pitakon: 'Mode ohm, contoh R05J. Isi angka ohmnya, kalau OL tekan tombol OL',
+    tipe: 'angka',
+    ijo: v => v > 0.5 && v < 50,
+    abang: 'OL atau 0, resistor gate rusak. Periksa juga MOSFET yang gate-nya terhubung ke resistor ini.' },
+
+  { judhul: 'Pasang kembali',
+    pitakon: 'Semua kaki yang diangkat sudah disolder kembali, elco pengganti kutubnya sudah benar, sekring sudah diganti nilai yang sama?',
+    tipe: 'yaora2',
+    ijo: v => v === 'ya',
+    abang: 'Selesaikan dulu. Kaki resistor gate yang menggantung dan elco terbalik kutub itu berbahaya.' },
+
+  { judhul: 'Tes hidup',
+    pitakon: 'Colok listrik, LED menyala normal?',
+    tipe: 'yaora2',
+    ijo: v => v === 'ya',
+    abang: 'Supply kecil belum bekerja, atau sekring putus lagi. Cabut, jangan tes motor dulu, kembali ke cek bus.' },
+
+  { judhul: 'Tes motor',
+    pitakon: 'Perintah putar pelan, putarannya bagaimana?',
+    tipe: 'motor',
+    ijo: v => v === 'halus',
+    abang: 'Catat keadaannya. Short sudah beres, ini PR berikutnya.' }
+];
+
+let i = 0;
+const hasil = [];
+
+function gambar() {
+  const s = STEPS[i];
+  document.getElementById('nomer').textContent =
+    'Step ' + (i + 1) + ' dari ' + STEPS.length;
+  document.getElementById('isi').style.width =
+    (i / STEPS.length * 100) + '%';
+  document.getElementById('judhul').textContent = s.judhul;
+  document.getElementById('pitakon').textContent = s.pitakon;
+  document.getElementById('pesen').innerHTML = '';
+  document.getElementById('pesen').className = '';
+  document.getElementById('lanjut').disabled = true;
+  document.getElementById('lanjut').textContent =
+    i === STEPS.length - 1 ? 'Selesai' : 'Lanjut';
+
+  const w = document.getElementById('input');
+  if (s.tipe === 'angka') {
+    w.innerHTML =
+      '<input type="number" step="any" inputmode="decimal" oninput="nilai(this.value)">' +
+      '<button type="button" onclick="nilai(9999)">OL</button>';
+  } else {
+    const opsi =
+      s.tipe === 'bunyi'  ? ['', 'bunyi', 'tidak'] :
+      s.tipe === 'motor'  ? ['', 'halus', 'kasar', 'tidak berputar'] :
+      s.tipe === 'gejala' ? ['', 'LED mati / listrik njeglek',
+                                 'LED hidup, motor kasar',
+                                 'LED hidup, motor tidak berputar',
+                                 'Lainnya'] :
+                            ['', 'ya', 'tidak'];
+    w.innerHTML =
+      '<select onchange="nilai(this.value)">' +
+      opsi.map(o => '<option value="' + o + '">' + o + '</option>').join('') +
+      '</select>';
+  }
+}
+
+function nilai(v) {
+  if (v === '' || v === null) return;
+  const s = STEPS[i];
+  const val = s.tipe === 'angka' ? parseFloat(v) : v;
+  if (s.tipe === 'angka' && isNaN(val)) return;
+
+  const ok = s.ijo(val);
+  hasil[i] = { step: s.judhul, nilai: val, status: ok ? 'ijo' : 'abang' };
+
+  const p = document.getElementById('pesen');
+  p.className = ok ? 'ijo' : 'abang';
+  p.textContent = ok
+    ? 'IJO, bisa lanjut.'
+    : 'ABANG. ' + s.abang;
+
+  document.getElementById('lanjut').disabled = !(ok || s.bolehLanjut);
+}
+
+function maju() {
+  if (i < STEPS.length - 1) {
+    i++;
+    gambar();
+  } else {
+    document.getElementById('isi').style.width = '100%';
+    document.getElementById('ringkesan').textContent =
+      'RINGKASAN\\n' +
+      hasil.map(h => '- ' + h.step + ': ' + h.nilai + ' (' + h.status + ')').join('\\n');
+  }
+}
+
+function mundur() {
+  if (i > 0) { i--; gambar(); }
+}
+
+function ulang() {
+  i = 0;
+  hasil.length = 0;
+  document.getElementById('ringkesan').textContent = '';
+  gambar();
+}
+
+gambar();
+</script>
+</body>
+</html>`);
+});
+
+module.exports = router;

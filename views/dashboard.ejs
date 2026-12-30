@@ -284,6 +284,12 @@
             <a href="javascript:void(0)" onclick="ajakUpgrade('Cloud Backup')" class="app-icon-btn locked">
                 <span class="locked-badge"><i class="bi bi-lock-fill text-white"></i></span><i class="bi bi-cloud-download"></i><span>Backup DB</span>
             </a>
+        <!-- Cek Driver (khusus tenant master) -->
+            <% if (user.tenantId === 1) { %>
+            <a href="/driver-check" class="app-icon-btn" style="background: #fff8e1; border-color: #f39c12;">
+                <span class="pro-badge" style="background: #2c3e50; color: #f1c40f;">MASTER</span>
+                <i class="bi bi-cpu-fill text-warning"></i><span>Cek Driver</span>
+            </a>
         <% } %>
 
         <!-- Pengaturan Sistem -->
