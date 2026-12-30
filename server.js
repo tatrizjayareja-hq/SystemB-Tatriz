@@ -296,9 +296,12 @@ app.get('/login', (req, res) => {
     res.set('Pragma', 'no-cache');
     res.set('Expires', '0');
 
-    // kalau sudah login, lempar ke dashboard
+    // kalau sudah login, lempar sesuai role
     if (req.session && req.session.userId) {
-        return res.redirect('/dashboard');
+        const roleAman = (req.session.role || '').toLowerCase();
+        if (roleAman === 'admin') return res.redirect('/dashboard');
+        if (roleAman === 'qc') return res.redirect('/qc-input');
+        return res.redirect('/operator');
     }
 
     // render login.ejs (versi baru yang sudah ada link Daftar Perusahaan -> /daftar-baru)
@@ -684,7 +687,7 @@ app.use(async (req, res, next) => {
 });
 
 
-app.get('/dashboard', async (req, res) => {
+app.get('/dashboard', isAdmin, async (req, res) => {
     if (!req.session.userId) return res.redirect('/');
     const tId = req.session.tenantId;
 
